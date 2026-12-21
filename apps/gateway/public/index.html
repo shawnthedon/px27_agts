@@ -1585,27 +1585,26 @@
       const grid = document.getElementById('capabilitiesGrid');
       if (!grid) return;
 
-      const device = connectedDevices.find(d => d.device_id === selectedDeviceId) || (selectedDeviceId.includes('android') ? {
-        capabilities: [
-          { id: 'device.torch.toggle', name: 'Torch / Flashlight', status: 'available' },
-          { id: 'device.info.battery', name: 'Battery Telemetry', status: 'available' },
-          { id: 'device.info.wifi', name: 'WiFi Network Info', status: 'available' },
-          { id: 'device.haptics.vibrate', name: 'Haptic Alert Pulse', status: 'available' },
-          { id: 'device.audio.play_alert', name: 'Audio Sound Ping', status: 'available' },
-          { id: 'device.location.query', name: 'GPS Coordinates', status: 'available' }
-        ]
-      } : {
-        capabilities: [
-          { id: 'device.torch.toggle', name: 'AVCapture Torch', status: 'available' },
-          { id: 'device.info.battery', name: 'UIDevice Battery', status: 'available' },
-          { id: 'device.haptics.vibrate', name: 'System Haptics', status: 'available' },
-          { id: 'device.audio.play_alert', name: 'System Audio Ping', status: 'available' },
-          { id: 'device.sms.send', name: 'Background Silent SMS', status: 'sandboxed_by_os' },
-          { id: 'device.screen.tap', name: 'Touch Injection', status: 'sandboxed_by_os' }
-        ]
-      });
+      const device = connectedDevices.find(d => d.device_id === selectedDeviceId);
+      const caps = (device && Array.isArray(device.capabilities) && device.capabilities.length > 0)
+        ? device.capabilities
+        : (selectedDeviceId.includes('android') ? [
+            { id: 'device.hardware.torch', name: 'Torch / Flashlight Control', status: 'available' },
+            { id: 'device.info.battery', name: 'Battery Telemetry', status: 'available' },
+            { id: 'device.connectivity.status', name: 'WiFi & Network Telemetry', status: 'available' },
+            { id: 'device.info.system', name: 'System Hardware & OS Info', status: 'available' },
+            { id: 'device.notifications.list', name: 'Active Notifications List', status: 'available' },
+            { id: 'device.screen.inspect', name: 'Accessible Screen Hierarchy', status: 'available' }
+          ] : [
+            { id: 'device.hardware.torch', name: 'AVCaptureDevice Torch', status: 'available' },
+            { id: 'device.info.battery', name: 'UIDevice Battery Level', status: 'available' },
+            { id: 'device.haptics.vibrate', name: 'UINotificationFeedbackGenerator', status: 'available' },
+            { id: 'device.audio.play_alert', name: 'AudioServices System Sound', status: 'available' },
+            { id: 'device.sms.send', name: 'Background Silent SMS', status: 'sandboxed_by_os' },
+            { id: 'device.screen.tap', name: 'Touch Event Injection', status: 'sandboxed_by_os' }
+          ]);
 
-      grid.innerHTML = (device.capabilities || []).map(cap => {
+      grid.innerHTML = caps.map(cap => {
         const isSandboxed = cap.status === 'sandboxed_by_os';
         return `
           <div class="cap-tile">

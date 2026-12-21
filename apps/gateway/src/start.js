@@ -120,6 +120,81 @@ registry.updateManifest({
   ]
 });
 
+// Register iOS Companion Device for live interactive preview
+const iosDevice = registry.registerDevice({
+  device_id: "ios_iphone_16",
+  device_name: "iPhone 16 Pro (iOS 18.2)",
+  platform: "ios",
+  os_version: "iOS 18.2",
+  connection_mode: "hybrid",
+  gateway_connected: true
+});
+
+registry.updateManifest({
+  module: "px27m.phone-control",
+  platform: "ios",
+  module_version: "1.0.0",
+  protocol_version: "1.0",
+  device_id: "ios_iphone_16",
+  capabilities: [
+    {
+      id: "device.info.battery",
+      category: "device_info",
+      name: "UIDevice Battery Level",
+      description: "Query battery charge level and state via UIDevice",
+      supported_platforms: ["ios"],
+      available: true,
+      permission_status: "granted",
+      risk_level: RiskLevel.LEVEL_0_INFO,
+      supports_background: true
+    },
+    {
+      id: "device.info.system",
+      category: "device_info",
+      name: "System Hardware and iOS Info",
+      description: "Query model, systemName, systemVersion, and identifierForVendor",
+      supported_platforms: ["ios"],
+      available: true,
+      permission_status: "granted",
+      risk_level: RiskLevel.LEVEL_0_INFO,
+      supports_background: true
+    },
+    {
+      id: "device.hardware.torch",
+      category: "camera",
+      name: "AVCaptureDevice Torch",
+      description: "Control rear camera LED torch via AVCaptureDevice",
+      supported_platforms: ["ios"],
+      available: true,
+      permission_status: "granted",
+      risk_level: RiskLevel.LEVEL_1_ORDINARY,
+      supports_background: true
+    },
+    {
+      id: "device.haptics.vibrate",
+      category: "haptics",
+      name: "System Haptics",
+      description: "Generate haptic alert feedback via UINotificationFeedbackGenerator",
+      supported_platforms: ["ios"],
+      available: true,
+      permission_status: "granted",
+      risk_level: RiskLevel.LEVEL_1_ORDINARY,
+      supports_background: true
+    },
+    {
+      id: "device.audio.play_alert",
+      category: "audio",
+      name: "System Sound Alert",
+      description: "Play alert sound ping via AudioServicesPlaySystemSound",
+      supported_platforms: ["ios"],
+      available: true,
+      permission_status: "granted",
+      risk_level: RiskLevel.LEVEL_1_ORDINARY,
+      supports_background: true
+    }
+  ]
+});
+
 // Register transport handler for the companion device
 router.registerTransport("android_pixel_9", async (cmd) => {
   switch (cmd.capability) {
@@ -201,6 +276,84 @@ router.registerTransport("android_pixel_9", async (cmd) => {
         capability: cmd.capability,
         result: { success: true },
         verification: { verified: true, verification_method: "device_runtime_dispatch" },
+        duration_ms: 15
+      };
+  }
+});
+
+// Register transport handler for the iOS companion device
+router.registerTransport("ios_iphone_16", async (cmd) => {
+  if (cmd.capability === "device.sms.send" || cmd.capability === "device.screen.tap") {
+    return {
+      command_id: cmd.command_id,
+      status: CommandStatus.FAILED,
+      platform: "ios",
+      capability: cmd.capability,
+      error: "iOS sandbox policy strictly prohibits background execution of this capability.",
+      verification: { verified: false, rejection_reason: "sandboxed_by_os" },
+      duration_ms: 5
+    };
+  }
+
+  switch (cmd.capability) {
+    case "device.info.battery":
+      return {
+        command_id: cmd.command_id,
+        status: CommandStatus.COMPLETED,
+        platform: "ios",
+        capability: cmd.capability,
+        result: { level_pct: 94, is_charging: true, battery_state: "charging" },
+        verification: { verified: true, verification_method: "ui_device_battery_monitoring" },
+        duration_ms: 12
+      };
+    case "device.info.system":
+      return {
+        command_id: cmd.command_id,
+        status: CommandStatus.COMPLETED,
+        platform: "ios",
+        capability: cmd.capability,
+        result: { model: "iPhone 16 Pro", system_name: "iOS", system_version: "18.2" },
+        verification: { verified: true, verification_method: "ui_device_system_info" },
+        duration_ms: 10
+      };
+    case "device.hardware.torch":
+      return {
+        command_id: cmd.command_id,
+        status: CommandStatus.COMPLETED,
+        platform: "ios",
+        capability: cmd.capability,
+        result: { torch_active: true, torch_mode: "on" },
+        verification: { verified: true, verification_method: "av_capture_device_torch" },
+        duration_ms: 16
+      };
+    case "device.haptics.vibrate":
+      return {
+        command_id: cmd.command_id,
+        status: CommandStatus.COMPLETED,
+        platform: "ios",
+        capability: cmd.capability,
+        result: { notification_feedback_sent: true, feedback_type: "success" },
+        verification: { verified: true, verification_method: "ui_notification_feedback_generator" },
+        duration_ms: 14
+      };
+    case "device.audio.play_alert":
+      return {
+        command_id: cmd.command_id,
+        status: CommandStatus.COMPLETED,
+        platform: "ios",
+        capability: cmd.capability,
+        result: { sound_id: 1005, played: true },
+        verification: { verified: true, verification_method: "audio_services_play_system_sound" },
+        duration_ms: 18
+      };
+    default:
+      return {
+        command_id: cmd.command_id,
+        status: CommandStatus.COMPLETED,
+        platform: "ios",
+        capability: cmd.capability,
+        result: { success: true },
+        verification: { verified: true, verification_method: "app_intents_dispatch" },
         duration_ms: 15
       };
   }
