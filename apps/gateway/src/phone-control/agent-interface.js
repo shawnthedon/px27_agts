@@ -186,9 +186,10 @@ export class Px27mAgentClient {
 
     for (let i = 0; i < steps.length; i++) {
       const step = steps[i];
+      const capId = step.capability_id || step.capability;
       const res = await this.executeCapability({
         deviceId,
-        capabilityId: step.capability,
+        capabilityId: capId,
         parameters: step.parameters || {},
         approvalToken: step.approval_token || options.approvalToken || null,
         timeoutMs: step.timeout_ms || 15000,
@@ -197,7 +198,7 @@ export class Px27mAgentClient {
 
       results.push({
         step_index: i,
-        capability: step.capability,
+        capability: capId,
         response: res
       });
 

@@ -115,13 +115,19 @@ export class HybridGatewayServer {
         return;
       }
 
-      if (pathname === "/health" && method === "GET") {
+      if ((pathname === "/health" || pathname === "/api/health") && method === "GET") {
         this.sendJson(res, 200, { status: "healthy", service: "px27m-phone-control-gateway", v: "1.0" });
         return;
       }
 
       if (pathname === "/api/devices" && method === "GET") {
-        const devices = this.deviceRegistry.listConnectedDevices();
+        const devices = this.deviceRegistry.listConnectedDevices().map(d => {
+          const manifest = this.deviceRegistry.manifests.get(d.device_id);
+          return {
+            ...d,
+            capabilities: manifest?.capabilities || []
+          };
+        });
         this.sendJson(res, 200, { devices });
         return;
       }
@@ -185,13 +191,15 @@ export class HybridGatewayServer {
           this.sendJson(res, 200, result);
           return;
         }
-        if (!body.device_id || !body.capability_id) {
+        const capabilityId = body.capability_id || body.capability;
+        const deviceId = body.device_id || (this.deviceRegistry.listConnectedDevices()[0]?.device_id);
+        if (!deviceId || !capabilityId) {
           this.sendJson(res, 400, { error: "device_id and capability_id (or tool_name) are required" });
           return;
         }
         const result = await this.agentClient.executeCapability({
-          deviceId: body.device_id,
-          capabilityId: body.capability_id,
+          deviceId,
+          capabilityId,
           parameters: body.parameters || {},
           approvalToken: body.approval_token || null,
           timeoutMs: body.timeout_ms || 15000,
